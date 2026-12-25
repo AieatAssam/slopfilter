@@ -18,9 +18,11 @@ export const MODEL_IDS = Object.freeze({
     revision: '751bff37182d3f1213fa05d7196b954e230abad9',
   }),
   imageForensics: Object.freeze({
-    id: 'onnx-community/CommunityForensics-DeepfakeDet-ViT-ONNX',
-    revision: 'f9fc6516b37cd7d1bec3b94847b3682ce97249f0',
-    dtype: 'q4f16',
+    // Files published before July 2026, and every copy of them, came from the wrong weights and score
+    // at chance level. Only the corrected export below separates generated images from photos.
+    id: 'buildborderless/CommunityForensics-DeepfakeDet-ViT',
+    revision: 'ac6ee457bea904a373065754107451793b56db00',
+    dtype: 'int8',
   }),
 });
 
@@ -100,23 +102,12 @@ export async function loadPipeline(
   const options = {
     revision: model.revision,
     device: backend as DeviceType,
-    dtype: ('dtype' in model ? model.dtype : 'q8') as 'q4f16' | 'q8',
+    dtype: ('dtype' in model ? model.dtype : 'q8') as 'int8' | 'q8',
     progress_callback: progressFor(kind, onProgress),
   };
   if (kind === 'embedder') return pipeline('feature-extraction', model.id, options);
   return pipeline('image-classification', model.id, options);
 }
-
-type ImageGeometry = { size?: unknown; crop_size?: unknown; do_center_crop?: boolean };
-
-// The model takes 384px input. Its published config resizes to 440px and names a 384px crop but never
-// enables it, so every image reached the model at the wrong size and failed. This is the geometry the
-// model authors evaluate with: shorter edge to 440px, then a centre crop.
-export const applyForensicsGeometry = (processor: ImageGeometry): void => {
-  processor.size = { shortest_edge: 440 };
-  processor.crop_size = 384;
-  processor.do_center_crop = true;
-};
 
 export type ImageScorer = (url: string) => Promise<number>;
 
@@ -125,9 +116,6 @@ export const loadImageScorer = async (
   onProgress?: ModelProgress,
 ): Promise<ImageScorer> => {
   const classifier = await loadPipeline('imageForensics', backend, onProgress);
-  const imageProcessor = classifier.processor.image_processor;
-  if (!imageProcessor) throw new Error('image processor unavailable');
-  applyForensicsGeometry(imageProcessor as ImageGeometry);
   return async (url) => {
     const { pixel_values } = await classifier.processor(await RawImage.read(url));
     const { logits } = await classifier.model({ pixel_values });
