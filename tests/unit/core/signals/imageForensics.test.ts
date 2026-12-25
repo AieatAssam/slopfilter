@@ -1,9 +1,18 @@
 import { describe, expect, test } from 'vitest';
 import {
+  artefactProbability,
   IMAGE_FORENSICS_THRESHOLD,
   MAX_IMAGES_PER_POST,
   scoreImageForensics,
 } from '@/core/signals/imageForensics';
+
+describe('artefactProbability', () => {
+  test('maps a single logit to a probability instead of a constant', () => {
+    expect(artefactProbability(0)).toBe(0.5);
+    expect(artefactProbability(-4)).toBeLessThan(0.02);
+    expect(artefactProbability(4)).toBeGreaterThan(0.98);
+  });
+});
 
 describe('scoreImageForensics', () => {
   test('returns score 0 and reason null below the confidence threshold', () => {

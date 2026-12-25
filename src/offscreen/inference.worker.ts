@@ -1,6 +1,5 @@
 import type {
   FeatureExtractionPipeline,
-  ImageClassificationPipeline,
   TextClassificationPipeline,
 } from '@huggingface/transformers';
 import type { Post } from '@/core/post';
@@ -11,6 +10,7 @@ import { MAX_IMAGES_PER_POST, scoreImageForensics } from '@/core/signals/imageFo
 import { recomputeCentroids, scoreTaste } from '@/core/signals/taste';
 import { scoreTextPattern, type TextPatternOutput } from '@/core/signals/textPattern';
 import { addEmbedding, listEmbeddings, loadCentroids, saveCentroids } from '@/storage/embeddings';
+import type { ImageScorer } from './models';
 import type { WorkerRequest, WorkerResponse } from './protocol';
 
 // Transformers.js 4.2's WASM loader still reads window during module initialisation.
@@ -43,7 +43,7 @@ type WorkerScope = {
 
 const scope = globalThis as unknown as WorkerScope;
 let embedder: FeatureExtractionPipeline | null = null;
-let imageForensicsModel: ImageClassificationPipeline | null = null;
+let scoreImage: ImageScorer | null = null;
 let textPatternModel: TextClassificationPipeline | null = null;
 let contentCentroids: Float32Array[] = [];
 let tasteCentroids: Float32Array[] = [];
@@ -55,7 +55,7 @@ const post = (message: WorkerResponse) => scope.postMessage(message);
 const loadModels = async () => {
   if (loadPromise) return loadPromise;
   loadPromise = (async () => {
-    const { loadPipeline, MODEL_IDS, selectBackend } = await modelModule;
+    const { loadImageScorer, loadPipeline, MODEL_IDS, selectBackend } = await modelModule;
     embedder = await loadPipeline(
       'embedder',
       selectBackend(MODEL_IDS.embedder.id),
@@ -77,8 +77,7 @@ const loadModels = async () => {
         return centroid;
       }),
     );
-    imageForensicsModel = await loadPipeline(
-      'imageForensics',
+    scoreImage = await loadImageScorer(
       selectBackend(MODEL_IDS.imageForensics.id),
       (_kind, progress) => {
         post({ type: 'progress', progress: 60 + progress * 0.4 });
@@ -101,16 +100,12 @@ const IMAGE_BATCH_BUDGET_MS = 3_500;
 
 const analyseImages = async (postData: Post, deadline: number) => {
   if (postData.imageUrls.length === 0) return scoreImageForensics({ ok: true, scores: [] });
-  if (!imageForensicsModel) return scoreImageForensics({ ok: false, scores: [] });
+  if (!scoreImage) return scoreImageForensics({ ok: false, scores: [] });
   try {
     const scores: number[] = [];
     for (const imageUrl of postData.imageUrls.slice(0, MAX_IMAGES_PER_POST)) {
       if (Date.now() > deadline) return scoreImageForensics({ ok: false, scores: [] });
-      const output = await imageForensicsModel(imageUrl, { top_k: 1 });
-      const score = output[0]?.score;
-      if (typeof score !== 'number' || !Number.isFinite(score))
-        throw new Error('invalid image score');
-      scores.push(score);
+      scores.push(await scoreImage(imageUrl));
     }
     return scoreImageForensics({ ok: true, scores });
   } catch {

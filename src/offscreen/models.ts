@@ -6,8 +6,10 @@ import {
   type ProgressCallback,
   type ProgressInfo,
   pipeline,
+  RawImage,
   type TextClassificationPipeline,
 } from '@huggingface/transformers';
+import { artefactProbability } from '@/core/signals/imageForensics';
 
 // Provisional HD-007 choices. Revisions are immutable Hub commits; licensing still needs owner sign-off.
 export const MODEL_IDS = Object.freeze({
@@ -104,6 +106,36 @@ export async function loadPipeline(
   if (kind === 'embedder') return pipeline('feature-extraction', model.id, options);
   return pipeline('image-classification', model.id, options);
 }
+
+type ImageGeometry = { size?: unknown; crop_size?: unknown; do_center_crop?: boolean };
+
+// The model takes 384px input. Its published config resizes to 440px and names a 384px crop but never
+// enables it, so every image reached the model at the wrong size and failed. This is the geometry the
+// model authors evaluate with: shorter edge to 440px, then a centre crop.
+export const applyForensicsGeometry = (processor: ImageGeometry): void => {
+  processor.size = { shortest_edge: 440 };
+  processor.crop_size = 384;
+  processor.do_center_crop = true;
+};
+
+export type ImageScorer = (url: string) => Promise<number>;
+
+export const loadImageScorer = async (
+  backend: InferenceBackend,
+  onProgress?: ModelProgress,
+): Promise<ImageScorer> => {
+  const classifier = await loadPipeline('imageForensics', backend, onProgress);
+  const imageProcessor = classifier.processor.image_processor;
+  if (!imageProcessor) throw new Error('image processor unavailable');
+  applyForensicsGeometry(imageProcessor as ImageGeometry);
+  return async (url) => {
+    const { pixel_values } = await classifier.processor(await RawImage.read(url));
+    const { logits } = await classifier.model({ pixel_values });
+    const logit = Number(logits.data[0]);
+    if (logits.data.length !== 1 || !Number.isFinite(logit)) throw new Error('invalid image score');
+    return artefactProbability(logit);
+  };
+};
 
 export const loadTextPatternPipeline = (
   backend: InferenceBackend,

@@ -1,5 +1,12 @@
+// @vitest-environment node
+import { RawImage, ViTImageProcessor } from '@huggingface/transformers';
 import { describe, expect, test } from 'vitest';
-import { MODEL_IDS, OPTIONAL_MODEL_IDS, selectBackend } from '@/offscreen/models';
+import {
+  applyForensicsGeometry,
+  MODEL_IDS,
+  OPTIONAL_MODEL_IDS,
+  selectBackend,
+} from '@/offscreen/models';
 
 describe('inference backend selection', () => {
   test('keeps the first-run model set to embedder and image forensics', () => {
@@ -32,5 +39,33 @@ describe('inference backend selection', () => {
       revision: '30775d5640f1ac6524d6a469d02e531e37852360',
     });
     expect(Object.values(MODEL_IDS)).not.toContain(OPTIONAL_MODEL_IDS.textPattern);
+  });
+});
+
+describe('image forensics preprocessing', () => {
+  const published = {
+    image_processor_type: 'ViTImageProcessor',
+    crop_size: 384,
+    do_normalize: true,
+    do_rescale: true,
+    do_resize: true,
+    image_mean: [0.48145466, 0.4578275, 0.40821073],
+    image_std: [0.26862954, 0.26130258, 0.27577711],
+    resample: 3,
+    size: { height: 440, width: 440 },
+  };
+
+  test.each([
+    [680, 383],
+    [383, 680],
+    [128, 128],
+  ])('feeds the model 384px input for a %ix%i image', async (width, height) => {
+    const processor = new ViTImageProcessor(published);
+    applyForensicsGeometry(processor);
+    const image = new RawImage(new Uint8ClampedArray(width * height * 3).fill(120), width, height, 3);
+
+    const { pixel_values } = await processor(image);
+
+    expect(pixel_values.dims).toEqual([1, 3, 384, 384]);
   });
 });
