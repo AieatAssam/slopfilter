@@ -23,22 +23,18 @@
     "bench:pageload": "playwright test --config playwright.bench.config.ts"
   },
   "devDependencies": {
-    "@biomejs/biome": "2.5.7",
-    "@playwright/test": "1.62.1",
-    "@types/chrome": "0.2.5",
-    "@vitest/coverage-v8": "4.1.12",
-    "fake-indexeddb": "6.2.5",
-    "jsdom": "30.0.1",
-    "typescript": "7.0.2",
-    "vite": "8.2.6",
-    "vitest": "4.1.12"
+    "@biomejs/biome": "2.6.12",
+    "@playwright/test": "1.66.1",
+    "@types/chrome": "0.3.10",
+    "@vitest/coverage-v8": "5.1.2",
+    "fake-indexeddb": "6.2.9",
+    "jsdom": "31.3.0",
+    "typescript": "7.1.2",
+    "vite": "8.4.6",
+    "vitest": "5.1.2"
   },
   "dependencies": {
-    "@contentauth/c2pa-web": "0.13.2",
-    "@huggingface/transformers": "4.2.0"
-  },
-  "overrides": {
-    "adm-zip": "0.6.1",
-    "sharp": "0.35.6"
+    "@contentauth/c2pa-web": "0.17.5",
+    "@huggingface/transformers": "4.3.2"
   }
 }

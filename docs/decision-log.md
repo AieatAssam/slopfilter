@@ -30,7 +30,7 @@ defaults that still need owner confirmation.
 - HD-012: a shared offscreen document with a dedicated worker is implemented provisionally to avoid one model copy per X tab.
 - HD-013: runtime downloads from `huggingface.co` and its model CDN are implemented provisionally; the pinned models use WASM, WebGPU remains disabled after benchmarking, and the cross-origin-isolated harness measured roughly 1.9–2.1 MB of user-agent memory for the scoring path.
 - HD-010: use `onnx-community/CommunityForensics-DeepfakeDet-ViT-ONNX` at revision `f9fc6516b37cd7d1bec3b94847b3682ce97249f0`, MIT licence, 384px input, and the `q4f16` artifact (~21.2 MB). Image inference is capped at four thumbnails per post.
-- HD-011: use `@contentauth/c2pa-web@0.13.2`. Parse adapter-provided X thumbnail URLs locally; X stripping credentials is expected, but the layer is retained for future adapters and any media that preserves a manifest.
+- HD-011: use `@contentauth/c2pa-web@0.17.5`. Parse adapter-provided X thumbnail URLs locally; X stripping credentials is expected, but the layer is retained for future adapters and any media that preserves a manifest.
 
 ## Open, awaiting the owner
 

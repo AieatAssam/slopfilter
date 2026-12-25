@@ -111,16 +111,16 @@ gates:
     expect: Exit code 0, zero failing Playwright tests
 toolchain:
   pins:
-    typescript: 7.0.2
-    "@biomejs/biome": 2.5.7
-    vite: 8.2.6
-    "@types/chrome": 0.2.5
-    "@huggingface/transformers": 4.2.0
-    "@contentauth/c2pa-web": 0.13.2
-    vitest: 4.1.12
-    jsdom: 30.0.1
-    "@vitest/coverage-v8": 4.1.12
-    "@playwright/test": 1.62.1
+    typescript: 7.1.2
+    "@biomejs/biome": 2.6.12
+    vite: 8.4.6
+    "@types/chrome": 0.3.10
+    "@huggingface/transformers": 4.3.2
+    "@contentauth/c2pa-web": 0.17.5
+    vitest: 5.1.2
+    jsdom: 31.3.0
+    "@vitest/coverage-v8": 5.1.2
+    "@playwright/test": 1.66.1
   gotchas:
     - TypeScript 7 removed baseUrl (TS5102) and rejects non-relative paths targets (TS5090).
     - Vitest 4 removed test.environmentMatchGlobs; per-environment config uses test.projects.
@@ -195,7 +195,7 @@ decisions:
     HD-009: No hard-veto rules are enabled until the evidence rules are approved.
     HD-010: onnx-community/CommunityForensics-DeepfakeDet-ViT-ONNX @
       f9fc6516b37cd7d1bec3b94847b3682ce97249f0, q4f16, 384px, max 4 thumbnails per post.
-    HD-011: "@contentauth/c2pa-web 0.13.2 with local worker and WASM assets; X strips credentials, layer
+    HD-011: "@contentauth/c2pa-web 0.17.5 with local worker and WASM assets; X strips credentials, layer
       retained for other media."
     HD-012: One shared offscreen document with a dedicated worker, not one model copy per tab.
     HD-013: Runtime downloads from huggingface.co and its CDN; WASM backend, WebGPU disabled after

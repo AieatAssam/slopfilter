@@ -5,16 +5,21 @@ import { type ExtensionMessage, isExtensionMessage, type ModelStatus } from '@/s
 import { STALL_TIMEOUT_MS } from './download';
 import type { WorkerRequest, WorkerResponse } from './protocol';
 
-type C2paSdk = import('@contentauth/c2pa-web').C2paSdk;
+type C2paReader = import('@contentauth/c2pa-web').Reader;
+type ReadCredentials = (format: string, blob: Blob) => Promise<C2paReader | null>;
 
-let c2paPromise: Promise<C2paSdk> | null = null;
+let c2paPromise: Promise<ReadCredentials> | null = null;
 const getC2pa = () =>
-  (c2paPromise ??= import('@contentauth/c2pa-web').then(({ createC2pa }) =>
-    createC2pa({
+  (c2paPromise ??= import('@contentauth/c2pa-web').then(async ({ Context, createC2pa, Reader }) => {
+    const c2pa = await createC2pa({
       wasmSrc: chrome.runtime.getURL('offscreen/c2pa_bg.wasm'),
       workerSrc: new URL(chrome.runtime.getURL('offscreen/c2pa_worker.js')),
-    }),
-  ));
+    });
+    // An image may point at a manifest hosted elsewhere. Never fetch it: the only network calls
+    // allowed here are the thumbnails themselves.
+    const context = new Context({ verify: { remoteManifestFetch: false } });
+    return (format, blob) => Reader.fromBlob(c2pa, format, blob, context);
+  }));
 
 const emptyProvenance = (imageCount: number): ProvenanceResult => ({
   imageCount,
@@ -44,9 +49,9 @@ const withinDeadline = <T>(promise: Promise<T>, ms: number, fallback: T): Promis
 const readProvenance = async (post: Post): Promise<ProvenanceResult> => {
   const urls = post.imageUrls;
   if (urls.length === 0) return emptyProvenance(0);
-  let sdk: C2paSdk;
+  let readCredentials: ReadCredentials;
   try {
-    sdk = await getC2pa();
+    readCredentials = await getC2pa();
   } catch {
     return unreadableProvenance(urls.length);
   }
@@ -61,7 +66,7 @@ const readProvenance = async (post: Post): Promise<ProvenanceResult> => {
       const blob = await response.blob();
       const format = response.headers.get('content-type')?.split(';', 1)[0] || blob.type;
       if (!format) throw new Error('image format unavailable');
-      const reader = await sdk.reader.fromBlob(format, blob);
+      const reader = await readCredentials(format, blob);
       if (!reader) {
         result.withoutManifest += 1;
         continue;
