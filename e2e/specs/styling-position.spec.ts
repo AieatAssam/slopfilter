@@ -1,6 +1,12 @@
 import type { BrowserContext } from '@playwright/test';
 import { expect, test } from '../support/extension';
-import { attachFeedback, goldenVariantIds, mountGolden, restoreArticle } from '../support/harness';
+import {
+  attachFeedback,
+  goldenVariantIds,
+  mountGolden,
+  restoreArticle,
+  waitForScoringSettled,
+} from '../support/harness';
 
 const restoreVariants = async (
   page: import('@playwright/test').Page,
@@ -11,8 +17,10 @@ const restoreVariants = async (
 
 const openGolden = async (context: BrowserContext) => {
   const page = await context.newPage();
-  await page.goto('/');
+  // No model may load here: a finished load re-scores the feed and can collapse the post under test.
+  await page.goto('/?model-failure=1');
   await mountGolden(page);
+  await waitForScoringSettled(page);
   return page;
 };
 
@@ -114,10 +122,11 @@ test('clicking a control does not activate the underlying post', async ({ contex
   await restoreArticle(page, id);
   await attachFeedback(page, id);
 
+  const urlBefore = page.url();
   const article = page.locator(`[id="${id}"]`);
   await article.getByRole('button', { name: 'Why this score' }).click();
   await expect(page.getByTestId('slopfilter-inspector')).toBeVisible();
-  await expect(page).toHaveURL('http://localhost:5174/');
+  await expect(page).toHaveURL(urlBefore);
 });
 
 test('controls return after navigating back to the feed', async ({ context }) => {

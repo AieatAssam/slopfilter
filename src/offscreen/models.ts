@@ -6,8 +6,10 @@ import {
   type ProgressCallback,
   type ProgressInfo,
   pipeline,
+  RawImage,
   type TextClassificationPipeline,
 } from '@huggingface/transformers';
+import { artefactProbability } from '@/core/signals/imageForensics';
 
 // Provisional HD-007 choices. Revisions are immutable Hub commits; licensing still needs owner sign-off.
 export const MODEL_IDS = Object.freeze({
@@ -16,9 +18,11 @@ export const MODEL_IDS = Object.freeze({
     revision: '751bff37182d3f1213fa05d7196b954e230abad9',
   }),
   imageForensics: Object.freeze({
-    id: 'onnx-community/CommunityForensics-DeepfakeDet-ViT-ONNX',
-    revision: 'f9fc6516b37cd7d1bec3b94847b3682ce97249f0',
-    dtype: 'q4f16',
+    // Files published before July 2026, and every copy of them, came from the wrong weights and score
+    // at chance level. Only the corrected export below separates generated images from photos.
+    id: 'buildborderless/CommunityForensics-DeepfakeDet-ViT',
+    revision: 'ac6ee457bea904a373065754107451793b56db00',
+    dtype: 'int8',
   }),
 });
 
@@ -98,12 +102,28 @@ export async function loadPipeline(
   const options = {
     revision: model.revision,
     device: backend as DeviceType,
-    dtype: ('dtype' in model ? model.dtype : 'q8') as 'q4f16' | 'q8',
+    dtype: ('dtype' in model ? model.dtype : 'q8') as 'int8' | 'q8',
     progress_callback: progressFor(kind, onProgress),
   };
   if (kind === 'embedder') return pipeline('feature-extraction', model.id, options);
   return pipeline('image-classification', model.id, options);
 }
+
+export type ImageScorer = (url: string) => Promise<number>;
+
+export const loadImageScorer = async (
+  backend: InferenceBackend,
+  onProgress?: ModelProgress,
+): Promise<ImageScorer> => {
+  const classifier = await loadPipeline('imageForensics', backend, onProgress);
+  return async (url) => {
+    const { pixel_values } = await classifier.processor(await RawImage.read(url));
+    const { logits } = await classifier.model({ pixel_values });
+    const logit = Number(logits.data[0]);
+    if (logits.data.length !== 1 || !Number.isFinite(logit)) throw new Error('invalid image score');
+    return artefactProbability(logit);
+  };
+};
 
 export const loadTextPatternPipeline = (
   backend: InferenceBackend,

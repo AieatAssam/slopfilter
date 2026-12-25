@@ -18,11 +18,11 @@ describe('inference backend selection', () => {
     expect(selectBackend('unknown/model', { gpu: {} })).toBe('wasm');
   });
 
-  test('uses the approved compact image-forensics model', () => {
+  test('uses the corrected image-forensics export', () => {
     expect(MODEL_IDS.imageForensics).toEqual({
-      id: 'onnx-community/CommunityForensics-DeepfakeDet-ViT-ONNX',
-      revision: 'f9fc6516b37cd7d1bec3b94847b3682ce97249f0',
-      dtype: 'q4f16',
+      id: 'buildborderless/CommunityForensics-DeepfakeDet-ViT',
+      revision: 'ac6ee457bea904a373065754107451793b56db00',
+      dtype: 'int8',
     });
   });
 

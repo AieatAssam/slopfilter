@@ -23,6 +23,8 @@ export type ExtensionMessage =
       // Test-build-only: when the models also fail, fabricate deterministic embeddings from post text
       // so SF-219's corpus and cosine path can be exercised end to end without any model download.
       fixtureEmbeddings?: boolean;
+      // Test-build-only: run the real credential reader without waiting for any model download.
+      fixtureProvenance?: boolean;
     }
   | {
       type: 'score-batch-response';

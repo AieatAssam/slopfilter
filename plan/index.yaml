@@ -193,8 +193,8 @@ decisions:
     HD-008: Three PRD content labels, equal treatment; centroid similarity cutoff is provisional under
       HD-005 at 0.62.
     HD-009: No hard-veto rules are enabled until the evidence rules are approved.
-    HD-010: onnx-community/CommunityForensics-DeepfakeDet-ViT-ONNX @
-      f9fc6516b37cd7d1bec3b94847b3682ce97249f0, q4f16, 384px, max 4 thumbnails per post.
+    HD-010: buildborderless/CommunityForensics-DeepfakeDet-ViT @
+      ac6ee457bea904a373065754107451793b56db00, int8, 384px, max 4 thumbnails per post.
     HD-011: "@contentauth/c2pa-web 0.17.5 with local worker and WASM assets; X strips credentials, layer
       retained for other media."
     HD-012: One shared offscreen document with a dedicated worker, not one model copy per tab.

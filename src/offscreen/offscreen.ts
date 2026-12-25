@@ -11,9 +11,14 @@ type ReadCredentials = (format: string, blob: Blob) => Promise<C2paReader | null
 let c2paPromise: Promise<ReadCredentials> | null = null;
 const getC2pa = () =>
   (c2paPromise ??= import('@contentauth/c2pa-web').then(async ({ Context, createC2pa, Reader }) => {
+    const workerSrc = new URL(chrome.runtime.getURL('offscreen/c2pa_worker.js'));
+    // The library accepts only https: worker URLs, and its blob: fallback is blocked by the MV3 CSP.
+    // This worker ships inside the extension, so present the scheme it expects; the URL that is
+    // loaded stays chrome-extension:.
+    Object.defineProperty(workerSrc, 'protocol', { value: 'https:' });
     const c2pa = await createC2pa({
       wasmSrc: chrome.runtime.getURL('offscreen/c2pa_bg.wasm'),
-      workerSrc: new URL(chrome.runtime.getURL('offscreen/c2pa_worker.js')),
+      workerSrc,
     });
     // An image may point at a manifest hosted elsewhere. Never fetch it: the only network calls
     // allowed here are the thumbnails themselves.
@@ -458,6 +463,20 @@ const handleRuntimeMessage = (
         requestId: message.requestId,
         results: fixtureScoreBatchResponse(message.posts, message.fixtureTextPatternMax === true),
       });
+      return true;
+    }
+    if (__SLOPFILTER_TEST_BUILD__ && message.fixtureProvenance === true) {
+      void Promise.all(message.posts.map(readProvenance)).then((provenance) =>
+        sendResponse({
+          type: 'score-batch-response',
+          requestId: message.requestId,
+          results: message.posts.map((post, index) => ({
+            postId: post.id,
+            signals: [scoreProvenance(provenance[index] ?? emptyProvenance(0))],
+            embedding: [],
+          })),
+        }),
+      );
       return true;
     }
     void host

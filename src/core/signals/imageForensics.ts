@@ -3,6 +3,10 @@ import type { SignalResult } from '@/core/scoring/types';
 export const MAX_IMAGES_PER_POST = 4;
 export const IMAGE_FORENSICS_THRESHOLD = 0.8;
 
+// The model emits one raw logit per image. A softmax over a single logit is always 1, so the score
+// has to be the logit's own sigmoid.
+export const artefactProbability = (logit: number): number => 1 / (1 + Math.exp(-logit));
+
 export interface ImageForensicsResult {
   ok: boolean;
   scores: readonly number[];
