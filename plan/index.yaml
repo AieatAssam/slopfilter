@@ -113,13 +113,13 @@ toolchain:
   pins:
     typescript: 7.0.2
     "@biomejs/biome": 2.5.7
-    vite: 8.2.0
+    vite: 8.2.6
     "@types/chrome": 0.2.5
     "@huggingface/transformers": 4.2.0
     "@contentauth/c2pa-web": 0.13.2
-    vitest: 4.1.10
+    vitest: 4.1.12
     jsdom: 30.0.1
-    "@vitest/coverage-v8": 4.1.10
+    "@vitest/coverage-v8": 4.1.12
     "@playwright/test": 1.62.1
   gotchas:
     - TypeScript 7 removed baseUrl (TS5102) and rejects non-relative paths targets (TS5090).
