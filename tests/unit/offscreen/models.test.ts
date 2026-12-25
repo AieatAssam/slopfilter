@@ -62,7 +62,12 @@ describe('image forensics preprocessing', () => {
   ])('feeds the model 384px input for a %ix%i image', async (width, height) => {
     const processor = new ViTImageProcessor(published);
     applyForensicsGeometry(processor);
-    const image = new RawImage(new Uint8ClampedArray(width * height * 3).fill(120), width, height, 3);
+    const image = new RawImage(
+      new Uint8ClampedArray(width * height * 3).fill(120),
+      width,
+      height,
+      3,
+    );
 
     const { pixel_values } = await processor(image);
 
