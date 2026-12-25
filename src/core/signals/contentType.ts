@@ -198,14 +198,7 @@ export interface ContentFormatConfig {
 // needs an imperative position (line or clause start) or an unambiguous object, and a preceding
 // subject or modal ("I like this", "we'll share with", "to follow up") suppresses it.
 type CallToActionVerb =
-  | 'like'
-  | 'repost'
-  | 'follow'
-  | 'comment'
-  | 'reply'
-  | 'share'
-  | 'tag'
-  | 'bookmark';
+  'like' | 'repost' | 'follow' | 'comment' | 'reply' | 'share' | 'tag' | 'bookmark';
 
 const CTA_NOT_AFTER = String.raw`(?<!\b(?:i|i['\u2019]m|i['\u2019]ll|i['\u2019]d|you|you['\u2019]ll|you['\u2019]d|we|we['\u2019]ll|we['\u2019]d|they|he|she|it|who|people|to|will|would|could|can|might|gonna|don['\u2019]?t|didn['\u2019]?t|really|also|just|totally|should|must|may|shall|cannot|can['\u2019]t|won['\u2019]t|feels|looks|seems|sounds)\s+)`;
 const CTA_START = String.raw`(?:^|[\n.!?:;,\u2014\u2013|]|[\p{Extended_Pictographic}\uFE0F]|\b(?:please|pls)\b)\s*`;
