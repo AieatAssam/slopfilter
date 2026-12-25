@@ -35,6 +35,10 @@ import { applyThemeTokens, observeTheme, themeForPlatform } from './themes';
 const seenPosts = new Map<string, Post>();
 const seenElements = new Map<string, HTMLElement>();
 const lastBreakdowns = new Map<string, ScoreBreakdown>();
+// What the last completed scoring pass knew. A re-score starts from these, so a post already judged
+// on model and activity signals does not briefly lose them, and reappear, while they are re-read.
+const lastModelSignals = new Map<string, readonly SignalResult[]>();
+const lastActivity = new Map<string, ReturnType<typeof deriveAuthorActivityFromCache>>();
 // Session-local only: a post the user chose to "Show anyway". Never persisted, not a signal, and
 // not cleared on rescore so a revealed post stays open while it is being read.
 const revealedPosts = new Set<string>();
@@ -105,6 +109,7 @@ const pruneDisconnected = () => {
     seenElements.delete(postId);
     seenPosts.delete(postId);
     lastBreakdowns.delete(postId);
+    lastModelSignals.delete(postId);
     scoredEpochByPost.delete(postId);
   }
 };
@@ -434,7 +439,7 @@ const scoreBatch = async (
       modelResults: ReadonlyMap<string, readonly SignalResult[]>,
       embeddingsByPost: ReadonlyMap<string, Float32Array | null>,
       activityByHandle: Map<string, ReturnType<typeof deriveAuthorActivityFromCache>> | null,
-      recordStats: boolean,
+      final: boolean,
     ) => {
       const stats: {
         postId: string;
@@ -464,7 +469,8 @@ const scoreBatch = async (
         // floor decide whether any embedding work is worth it. A post joins the corpus only once it
         // has a vector, so corpus entries always carry an embedding.
         const textLength = post.text.length;
-        const embedding = embeddingsByPost.get(post.id) ?? null;
+        const embedding =
+          embeddingsByPost.get(post.id) ?? repetitionCorpus.get(post.id)?.embedding ?? null;
         const simhash = simhash64(post.text);
         const repetitionSignal = scoreRepetition(
           { handle: post.author.handle, embedding, simhash, textLength },
@@ -568,7 +574,7 @@ const scoreBatch = async (
             attachVisibleFeedback(overridden.hidden ? restoreAndAttachFeedback : undefined);
           }
         }
-        if (!recordStats) element.dataset.slopfilterModelProcessed = 'true';
+        if (final) element.dataset.slopfilterModelProcessed = 'true';
         if (!recordedStatsPosts.has(post.id) && !pendingStatsPosts.has(post.id)) {
           pendingStatsPosts.add(post.id);
           stats.push({
@@ -595,7 +601,8 @@ const scoreBatch = async (
     };
     // A corpus read failure just means the repetition signal compares against an empty store.
     await loadRepetitionCorpus().catch(() => undefined);
-    await renderBatch(new Map(), new Map(), null, recordVisit);
+    if (recordVisit) await renderBatch(new Map(), new Map(), null, false);
+    else await renderBatch(lastModelSignals, new Map(), lastActivity, false);
     // Pass 2 settles activity and model scoring independently, so one failure never suppresses
     // the other. The batch-scored signal fires on every path, including a rejected pass 2.
     const pass2 = (async () => {
@@ -613,7 +620,9 @@ const scoreBatch = async (
       if (epochAtStart !== null && (signalsByPost.size > 0 || embeddingsByPost.size > 0)) {
         for (const { post } of batch) scoredEpochByPost.set(post.id, epochAtStart);
       }
-      await renderBatch(signalsByPost, embeddingsByPost, activityByHandle, false);
+      for (const [postId, signals] of signalsByPost) lastModelSignals.set(postId, signals);
+      for (const [handle, value] of activityByHandle ?? []) lastActivity.set(handle, value);
+      await renderBatch(signalsByPost, embeddingsByPost, activityByHandle, true);
     })();
     pass2.then(notifyBatchScored).catch(() => notifyBatchScored());
   } catch {
@@ -725,6 +734,8 @@ const resolveTimeline = () => {
   seenElements.clear();
   seenPosts.clear();
   lastBreakdowns.clear();
+  lastModelSignals.clear();
+  lastActivity.clear();
   scoredEpochByPost.clear();
   scoreGenerations.clear();
   for (const element of document.querySelectorAll<HTMLElement>('[data-slopfilter-processed]')) {
