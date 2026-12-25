@@ -15,8 +15,8 @@ jobs:
   gate:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: npm
@@ -27,14 +27,14 @@ jobs:
       - run: npm run build
       - run: node --input-type=module -e "import fs from 'node:fs';const m=JSON.parse(fs.readFileSync('dist/manifest.json','utf8'));const h=JSON.stringify(m.host_permissions||[]);if(h.includes('localhost'))throw new Error('localhost host permission leaked into build');console.log('ok')"
       - run: npm audit --audit-level=high
-      - uses: actions/cache@v4
+      - uses: actions/cache@v6
         with:
           path: ~/.cache/ms-playwright
           key: ${{ runner.os }}-playwright-${{ hashFiles('package-lock.json') }}
       - run: npx playwright install --with-deps chromium
       - run: npm run build:test
       - run: xvfb-run --auto-servernum npm run test:e2e
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: failure()
         with:
           name: playwright-artifacts
