@@ -122,10 +122,11 @@ test('clicking a control does not activate the underlying post', async ({ contex
   await restoreArticle(page, id);
   await attachFeedback(page, id);
 
+  const urlBefore = page.url();
   const article = page.locator(`[id="${id}"]`);
   await article.getByRole('button', { name: 'Why this score' }).click();
   await expect(page.getByTestId('slopfilter-inspector')).toBeVisible();
-  await expect(page).toHaveURL('http://localhost:5174/');
+  await expect(page).toHaveURL(urlBefore);
 });
 
 test('controls return after navigating back to the feed', async ({ context }) => {
