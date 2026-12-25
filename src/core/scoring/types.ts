@@ -8,12 +8,7 @@ export type LayerId =
   | 'text-pattern';
 
 export type SignalDetailStatus =
-  | 'scored'
-  | 'disabled'
-  | 'unavailable'
-  | 'gated'
-  | 'below-cutoff'
-  | 'no-data';
+  'scored' | 'disabled' | 'unavailable' | 'gated' | 'below-cutoff' | 'no-data';
 
 export interface SignalDetail {
   status: SignalDetailStatus;
